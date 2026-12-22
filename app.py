@@ -56,7 +56,7 @@ def initialize():
             conn.execute("INSERT INTO users(name,email,password_hash,role) VALUES(?,?,?,?)",
                          ("Demo Citizen", "citizen@demo.local", pw_hash("Citizen123!"), "citizen"))
             conn.execute("INSERT INTO users(name,email,password_hash,role) VALUES(?,?,?,?)",
-                         ("Demo Officer", "admin@demo.local", pw_hash("Admin123!"), "admin"))
+                         ("Demo Officer", "admin@demo.local", pw_hash(os.environ.get("ADMIN_PASSWORD", "Rw-hcD2rw14TrSc")), "admin"))
             user_id = conn.execute("SELECT id FROM users WHERE email=?", ("citizen@demo.local",)).fetchone()[0]
             samples = [
                 ("Pothole near the school gate", "A deep pothole is forming where children cross the road.", "12th Main Road, Green Park", 12.9716, 77.5946, "Pending"),
@@ -166,12 +166,27 @@ class App(BaseHTTPRequestHandler):
 <p><a href="{'/report' if user else '/login'}">Start a pothole report</a></p><h2>How it works</h2><ol><li>Describe the pothole and where it is.</li><li>Attach an optional photo and map coordinates.</li><li>Track it while an officer reviews and updates its status.</li></ol><p>For emergencies or immediate danger, contact local emergency services.</p>'''
             self.send_html(page("Safer streets start with one report", body, user)); return
         if path == "/login":
-            self.send_html(page("Sign in", '<form method="post" action="/login"><p><label>Email<br><input name="email" type="email" required></label></p><p><label>Password<br><input name="password" type="password" required></label></p><button>Sign in</button></form><p>Demo citizen: citizen@demo.local / Citizen123!</p><p>Demo officer: admin@demo.local / Admin123!</p>')); return
+            self.send_html(page("Sign in", '<form method="post" action="/login"><p><label>Email<br><input name="email" type="email" required></label></p><p><label>Password<br><input name="password" type="password" required></label></p><button>Sign in</button></form><p>Demo citizen: citizen@demo.local / Citizen123!</p>')); return
         if path == "/register":
             self.send_html(page("Create a citizen account", '<form method="post" action="/register"><p><label>Name<br><input name="name" maxlength="80" required></label></p><p><label>Email<br><input name="email" type="email" maxlength="160" required></label></p><p><label>Password (8+ characters)<br><input name="password" type="password" minlength="8" required></label></p><button>Create account</button></form>')); return
         if path == "/report":
             if not (user := self.require_user()): return
-            body = '''<p>Reports are limited to potholes. Please give a useful landmark or street address.</p><form method="post" action="/report" enctype="multipart/form-data"><p><label>Short title<br><input name="title" maxlength="100" required placeholder="e.g. Deep pothole near the library"></label></p><p><label>What did you see?<br><textarea name="description" rows="5" cols="50" maxlength="2000" required></textarea></label></p><p><label>Street / landmark / ward<br><input name="location" maxlength="200" required></label></p><fieldset><legend>Optional map coordinates</legend><label>Latitude <input name="latitude" type="number" step="any" min="-90" max="90"></label> <label>Longitude <input name="longitude" type="number" step="any" min="-180" max="180"></label><p>Enter coordinates from your map app; automatic GPS needs browser scripting and is outside this HTML-only demo.</p></fieldset><p><label>Photo (JPEG, PNG, or WebP; up to 5 MB)<br><input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label></p><button>Submit pothole report</button></form>'''
+            body = '''<p>Reports are limited to potholes. Please give a useful landmark or street address.</p><form method="post" action="/report" enctype="multipart/form-data"><p><label>Short title<br><input name="title" maxlength="100" required placeholder="e.g. Deep pothole near the library"></label></p><p><label>What did you see?<br><textarea name="description" rows="5" cols="50" maxlength="2000" required></textarea></label></p><p><label>Street / landmark / ward<br><input name="location" maxlength="200" required></label></p><fieldset><legend>Optional map coordinates</legend><label>Latitude <input name="latitude" type="number" step="any" min="-90" max="90"></label> <label>Longitude <input name="longitude" type="number" step="any" min="-180" max="180"></label><p><button type="button" id="gps">Use my current location</button> <span id="gpsmsg" role="status">Or type the coordinates.</span></p></fieldset><script>
+(function(){
+var b=document.getElementById("gps"),m=document.getElementById("gpsmsg");
+b.onclick=function(){
+if(!navigator.geolocation){m.textContent="Location is not available here. Type the coordinates.";return;}
+m.textContent="Finding your location...";b.disabled=true;
+navigator.geolocation.getCurrentPosition(function(p){
+b.form.latitude.value=p.coords.latitude.toFixed(6);
+b.form.longitude.value=p.coords.longitude.toFixed(6);
+m.textContent="Location added, accurate to about "+Math.round(p.coords.accuracy)+" m.";b.disabled=false;
+},function(){
+m.textContent="Could not get your location. Allow location access or type the coordinates.";b.disabled=false;
+},{enableHighAccuracy:true,timeout:15000});
+};
+})();
+</script><p><label>Photo (JPEG, PNG, or WebP; up to 5 MB)<br><input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label></p><button>Submit pothole report</button></form>'''
             self.send_html(page("Report a pothole", body, user)); return
         if path == "/my-reports":
             if not (user := self.require_user()): return
@@ -262,8 +277,8 @@ class App(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     initialize()
     print(f"RoadWatch demo running at http://localhost:{PORT}")
-    print("Demo accounts: citizen@demo.local / Citizen123! | admin@demo.local / Admin123!")
+    print("Demo accounts: citizen@demo.local / Citizen123!")
     try:
-        HTTPServer(("127.0.0.1", PORT), App).serve_forever()
+        HTTPServer((os.environ.get("HOST", "0.0.0.0"), PORT), App).serve_forever()
     except KeyboardInterrupt:
         print("\nServer stopped.")
