@@ -25,21 +25,14 @@ The attachments are project guidance. The user's pothole-only scope and four-lan
 - `sqlite3` command-line tool (only for the optional Java console; Python's SQLite is built in)
 
 ## Run the website
-
-From this directory:
-
-```sh
-python3 app.py
-```
-
-Open [http://localhost:8000](http://localhost:8000). Change the port with `PORT=8080 python3 app.py`. The app binds to `127.0.0.1` for local demonstration.
+https://ayhyhfhya4uc.ample.run
 
 ### Demo accounts
 
 | Role | Email | Password |
 | --- | --- | --- |
 | Citizen | `citizen@demo.local` | `Citizen123!` |
-| Officer | `admin@demo.local` | `Admin123!` |
+| Officer | `admin@demo.local` |                
 
 Register a separate citizen account from the home page to try the new-report flow. Database file: `data/potholes.db`. Uploaded images are stored in `uploads/`.
 
